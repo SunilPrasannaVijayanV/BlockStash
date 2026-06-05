@@ -1,0 +1,12 @@
+# Compiled Java binaries
+*.class
+
+# Distributed storage data directories (contains blocks and hashes)
+storage/
+uploads/
+
+# Master Node local metadata database
+metadata.dat
+
+# Temporary test files
+test.txt

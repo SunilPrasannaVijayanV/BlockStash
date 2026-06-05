@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Distributed Storage Cluster</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0d19;
+            --card-bg: rgba(17, 20, 38, 0.65);
+            --card-border: rgba(255, 255, 255, 0.07);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --accent-primary: #6366f1; /* Indigo */
+            --accent-secondary: #ec4899; /* Pink */
+            --accent-success: #10b981; /* Neon Green */
+            --accent-danger: #f43f5e; /* Rose */
+            --font-family: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: radial-gradient(circle at 50% 50%, #15182e 0%, var(--bg-color) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Container */
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .logo-section h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.025em;
+        }
+
+        .logo-section p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.2rem;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--accent-success);
+            padding: 0.4rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-success);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* Dashboard Grid Layout */
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1.8fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .grid-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Card panels */
+        .panel {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.75rem;
+        }
+
+        /* Cluster Nodes styling */
+        .node-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .node-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .node-card:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(99, 102, 241, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .node-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .node-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .node-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .node-status {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .status-online {
+            background-color: var(--accent-success);
+            box-shadow: 0 0 8px var(--accent-success);
+        }
+
+        .status-offline {
+            background-color: var(--accent-danger);
+            box-shadow: 0 0 8px var(--accent-danger);
+        }
+
+        /* Upload Area */
+        .upload-zone {
+            background: rgba(255, 255, 255, 0.01);
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.02);
+        }
+
+        .upload-icon {
+            font-size: 2rem;
+            color: var(--accent-primary);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 9999px;
+            height: 6px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            transition: width 0.2s ease;
+        }
+
+        .status-text {
+            font-size: 0.85rem;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        /* Files Table */
+        .files-table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        td {
+            padding: 1rem;
+            font-size: 0.9rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            vertical-align: middle;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .actions-cell {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        /* Buttons styling */
+        .btn {
+            background: var(--accent-primary);
+            color: #fff;
+            border: none;
+            padding: 0.4rem 0.9rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.8rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .btn-delete {
+            background: rgba(244, 63, 94, 0.1);
+            color: var(--accent-danger);
+            border: 1px solid rgba(244, 63, 94, 0.2);
+        }
+
+        .btn-delete:hover {
+            background: var(--accent-danger);
+            color: #fff;
+        }
+
+        .btn-download {
+            background: rgba(99, 102, 241, 0.1);
+            color: #818cf8;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .btn-download:hover {
+            background: var(--accent-primary);
+            color: #fff;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <header>
+        <div class="logo-section">
+            <h1>Distributed Storage Cluster</h1>
+            <p>Secure File Splitting & Checksum Vault</p>
+        </div>
+        <div class="status-badge">
+            <span class="status-dot"></span>
+            <span id="gateway-status">Gateway Server Active</span>
+        </div>
+    </header>
+
+    <!-- Content Grid -->
+    <div class="grid-layout">
+        
+        <!-- Left: Node Status Map -->
+        <div class="panel">
+            <h2 class="panel-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                Cluster Topology
+            </h2>
+            <div class="node-list">
+                <!-- Master Node -->
+                <div class="node-card">
+                    <div class="node-info">
+                        <span class="node-name">Metadata Master</span>
+                        <span class="node-meta">Port 9000 • Controller</span>
+                    </div>
+                    <div class="node-status">
+                        <span class="status-indicator status-online"></span>
+                        <span style="color: var(--accent-success)">Online</span>
+                    </div>
+                </div>
+
+                <!-- Storage Node 1 -->
+                <div class="node-card" id="dn-10001">
+                    <div class="node-info">
+                        <span class="node-name">DataNode 1</span>
+                        <span class="node-meta">Port 10001 • Storage Node</span>
+                    </div>
+                    <div class="node-status">
+                        <span class="status-indicator status-offline" id="dn-10001-ind"></span>
+                        <span id="dn-10001-text" style="color: var(--text-muted)">Scanning...</span>
+                    </div>
+                </div>
+
+                <!-- Storage Node 2 -->
+                <div class="node-card" id="dn-10002">
+                    <div class="node-info">
+                        <span class="node-name">DataNode 2</span>
+                        <span class="node-meta">Port 10002 • Storage Node</span>
+                    </div>
+                    <div class="node-status">
+                        <span class="status-indicator status-offline" id="dn-10002-ind"></span>
+                        <span id="dn-10002-text" style="color: var(--text-muted)">Scanning...</span>
+                    </div>
+                </div>
+
+                <!-- Storage Node 3 -->
+                <div class="node-card" id="dn-10003">
+                    <div class="node-info">
+                        <span class="node-name">DataNode 3</span>
+                        <span class="node-meta">Port 10003 • Storage Node</span>
+                    </div>
+                    <div class="node-status">
+                        <span class="status-indicator status-offline" id="dn-10003-ind"></span>
+                        <span id="dn-10003-text" style="color: var(--text-muted)">Scanning...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: File Manager -->
+        <div class="panel">
+            <h2 class="panel-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                Secure File Vault
+            </h2>
+
+            <!-- Drag & Drop Upload Zone -->
+            <div class="upload-zone">
+                <div class="upload-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <span>Secure files or complete folders in the cluster</span>
+                <div style="display: flex; gap: 1rem; margin-top: 0.5rem; z-index: 10;">
+                    <button class="btn btn-download" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+                    <button class="btn btn-download" onclick="document.getElementById('folderInput').click()">Browse Folder</button>
+                </div>
+                <input type="file" id="fileInput" class="file-input" onchange="uploadSelectedFile()" multiple />
+                <input type="file" id="folderInput" class="file-input" webkitdirectory directory multiple onchange="uploadSelectedFolder()" />
+            </div>
+
+            <!-- Upload progress bar -->
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <p id="status" class="status-text"></p>
+
+            <!-- Files Explorer -->
+            <div class="files-table-container">
+                <table id="filesTable" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>File Name</th>
+                            <th style="text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="filesList"></tbody>
+                </table>
+                <div id="noFiles" class="empty-state">
+                    No files secured in the cluster yet. Upload one above!
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
